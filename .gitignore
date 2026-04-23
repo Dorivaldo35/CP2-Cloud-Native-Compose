@@ -1,0 +1,18 @@
+# Artefatos gerados pelos scripts (opcional — você pode versionar se quiser)
+# lab1-stack-agenda/
+# lab2-node-multistage/
+
+# Docker / Node
+node_modules/
+dist/
+npm-debug.log
+.DS_Store
+
+# Editor
+.vscode/
+.idea/
+
+# Segredos
+.env
+*.pem
+*.key

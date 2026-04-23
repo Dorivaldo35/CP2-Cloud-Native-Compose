@@ -1,0 +1,71 @@
+services:
+  mysql-agenda:
+    image: mysql:8.0
+    container_name: mysql-agenda
+    restart: unless-stopped
+    stop_grace_period: 30s
+    cpus: 1.0
+    mem_limit: 512m
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpass
+      MYSQL_DATABASE: agenda_db
+      MYSQL_USER: agenda
+      MYSQL_PASSWORD: agenda123
+    volumes:
+      - agenda-mysql-data:/var/lib/mysql
+      - ./db/init:/docker-entrypoint-initdb.d
+    networks:
+      - agenda-net
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-prootpass"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
+  agenda-api:
+    build:
+      context: ./api
+      dockerfile: Dockerfile
+    image: agenda-api:1.0
+    container_name: agenda-api
+    restart: unless-stopped
+    stop_grace_period: 20s
+    cpus: 0.50
+    mem_limit: 256m
+    environment:
+      DB_HOST: mysql-agenda
+      DB_PORT: 3306
+      DB_USER: agenda
+      DB_PASSWORD: agenda123
+      DB_NAME: agenda_db
+    networks:
+      - agenda-net
+    depends_on:
+      mysql-agenda:
+        condition: service_healthy
+
+  agenda-nginx:
+    build:
+      context: ./nginx
+      dockerfile: Dockerfile
+    image: agenda-nginx:1.0
+    container_name: agenda-nginx
+    restart: unless-stopped
+    stop_grace_period: 10s
+    cpus: 0.25
+    mem_limit: 128m
+    ports:
+      - "8089:80"
+    networks:
+      - agenda-net
+    depends_on:
+      - agenda-api
+
+volumes:
+  agenda-mysql-data:
+    name: agenda-mysql-data
+
+networks:
+  agenda-net:
+    name: agenda-net
